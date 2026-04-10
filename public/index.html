@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CricketPulse – Live Cricket Scores</title>
+  <meta name="description" content="Live cricket scores, scorecards and match results for Test, ODI and T20 matches." />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0e1a;
+      --card: #111827;
+      --card2: #1a2235;
+      --green: #22c55e;
+      --blue: #3b82f6;
+      --gold: #f59e0b;
+      --red: #ef4444;
+      --purple: #a855f7;
+      --fg: #f1f5f9;
+      --muted: #64748b;
+      --sub: #94a3b8;
+      --border: rgba(255,255,255,0.07);
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      min-height: 100vh;
+    }
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0;
+      background-image:
+        linear-gradient(rgba(34,197,94,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(34,197,94,0.025) 1px, transparent 1px);
+      background-size: 44px 44px;
+      pointer-events: none;
+    }
+
+    /* NAV */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 2rem; height: 62px;
+      background: rgba(10,14,26,0.88);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+    }
+    .logo { font-size: 1.25rem; font-weight: 900; display: flex; align-items: center; gap: 8px; }
+    .logo em { color: var(--green); font-style: normal; }
+    .nav-right { display: flex; align-items: center; gap: 20px; }
+    .nav-link { font-size: .82rem; font-weight: 500; color: var(--sub); text-decoration: none; transition: color .2s; }
+    .nav-link:hover { color: var(--green); }
+    .live-badge {
+      display: flex; align-items: center; gap: 5px;
+      background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.3);
+      border-radius: 999px; padding: 3px 12px;
+      font-size: .7rem; font-weight: 700; color: var(--red);
+    }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--red); animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(1.4)} }
+
+    /* TICKER */
+    .ticker-wrap { overflow: hidden; background: rgba(34,197,94,.04); border-bottom: 1px solid var(--border); padding: 9px 0; }
+    .ticker { display: flex; gap: 72px; width: max-content; animation: scroll 28s linear infinite; }
+    .ticker:hover { animation-play-state: paused; }
+    .tick { font-size: .78rem; color: var(--sub); white-space: nowrap; display: flex; align-items: center; gap: 7px; }
+    .tick strong { color: var(--fg); }
+    .tick-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+    @keyframes scroll { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+
+    /* HERO */
+    .hero { text-align: center; padding: 52px 2rem 32px; position: relative; z-index: 1; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: rgba(34,197,94,.08); border: 1px solid rgba(34,197,94,.2);
+      border-radius: 999px; padding: 4px 16px; margin-bottom: 18px;
+      font-size: .7rem; font-weight: 700; color: var(--green); letter-spacing: 1px; text-transform: uppercase;
+    }
+    h1 {
+      font-size: clamp(2rem,5vw,3.4rem); font-weight: 900; letter-spacing: -1.5px; line-height: 1.1;
+      background: linear-gradient(130deg,#f1f5f9 40%,var(--green));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      margin-bottom: 12px;
+    }
+    .hero p { font-size: .95rem; color: var(--sub); }
+
+    /* LAYOUT */
+    .wrap { max-width: 1260px; margin: 0 auto; padding: 0 2rem 60px; position: relative; z-index: 1; }
+    .sec-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+    .sec-title { font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .sec-title::before { content:''; width:4px; height:18px; border-radius:2px; background: linear-gradient(var(--green),var(--blue)); display:block; }
+
+    /* FEATURED */
+    .featured {
+      background: linear-gradient(135deg, #111827 0%, #1a2235 100%);
+      border: 1px solid rgba(34,197,94,.18);
+      border-radius: 20px; padding: 28px; margin-bottom: 40px;
+      position: relative; overflow: hidden;
+    }
+    .featured::after { content:'🏏'; position:absolute; right:24px; bottom:12px; font-size:5rem; opacity:.05; }
+    .feat-badge {
+      display:inline-flex; align-items:center; gap:6px;
+      background:rgba(34,197,94,.08); border:1px solid rgba(34,197,94,.25);
+      border-radius:999px; padding:3px 12px; margin-bottom:22px;
+      font-size:.7rem; font-weight:700; color:var(--green); letter-spacing:.8px; text-transform:uppercase;
+    }
+    .feat-teams { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    .feat-team { text-align:center; flex:1; }
+    .feat-flag { font-size:2.8rem; margin-bottom:6px; }
+    .feat-name { font-size:.85rem; color:var(--sub); font-weight:500; }
+    .feat-score { font-size:1.9rem; font-weight:900; color:var(--green); margin-top:4px; }
+    .feat-score.dim { color:var(--muted); font-size:1.2rem; font-weight:600; }
+    .feat-vs { font-size:1rem; font-weight:800; color:var(--muted); flex-shrink:0; }
+    .feat-info { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px; margin-top:24px; }
+    .info-box {
+      background:rgba(255,255,255,.03); border:1px solid var(--border);
+      border-radius:12px; padding:14px 16px;
+    }
+    .info-label { font-size:.65rem; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; margin-bottom:8px; }
+    .info-row { display:flex; justify-content:space-between; font-size:.8rem; margin-bottom:5px; }
+    .info-row span:first-child { color:var(--sub); }
+    .info-row span:last-child { font-weight:700; color:var(--fg); }
+    .info-row span.accent { color:var(--green); }
+
+    /* TARGET BAR */
+    .tbar-wrap { margin-top:18px; }
+    .tbar-labels { display:flex; justify-content:space-between; font-size:.72rem; color:var(--muted); margin-bottom:6px; }
+    .tbar-labels b { color:var(--fg); }
+    .tbar { height:6px; background:rgba(255,255,255,.07); border-radius:3px; overflow:hidden; }
+    .tbar-fill { height:100%; background:linear-gradient(90deg,var(--blue),var(--green)); border-radius:3px; width:0; transition:width 1.2s ease; }
+
+    /* CARDS */
+    .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); gap:18px; margin-bottom:40px; }
+    .card {
+      background:var(--card); border:1px solid var(--border); border-radius:16px;
+      overflow:hidden; transition:transform .25s, box-shadow .25s, border-color .25s; cursor:pointer;
+    }
+    .card:hover { transform:translateY(-4px); box-shadow:0 16px 40px rgba(0,0,0,.4),0 0 0 1px rgba(34,197,94,.15); border-color:rgba(34,197,94,.2); }
+    .card-top { display:flex; justify-content:space-between; align-items:flex-start; padding:14px 16px 10px; border-bottom:1px solid var(--border); }
+    .card-meta { font-size:.68rem; color:var(--muted); margin-top:2px; }
+    .badges { display:flex; gap:5px; align-items:center; flex-wrap:wrap; }
+    .badge { font-size:.62rem; font-weight:700; letter-spacing:.5px; padding:2px 9px; border-radius:999px; text-transform:uppercase; }
+    .b-live { background:rgba(239,68,68,.12); color:var(--red); border:1px solid rgba(239,68,68,.28); }
+    .b-done { background:rgba(100,116,139,.12); color:var(--muted); border:1px solid rgba(100,116,139,.2); }
+    .b-test { background:rgba(245,158,11,.1); color:var(--gold); border:1px solid rgba(245,158,11,.2); }
+    .b-odi  { background:rgba(59,130,246,.1); color:var(--blue); border:1px solid rgba(59,130,246,.22); }
+    .b-t20  { background:rgba(168,85,247,.1); color:var(--purple); border:1px solid rgba(168,85,247,.22); }
+    .card-body { padding:16px; }
+    .team-row { display:flex; align-items:center; justify-content:space-between; padding:5px 0; }
+    .team-row.bat .tname { color:var(--green); }
+    .team-row.bat .tscore { color:var(--green); }
+    .tinfo { display:flex; align-items:center; gap:9px; }
+    .tflag { font-size:1.4rem; line-height:1; }
+    .tname { font-size:.9rem; font-weight:600; }
+    .tscoreWrap { text-align:right; }
+    .tscore { font-size:1.15rem; font-weight:800; }
+    .tovers { font-size:.68rem; color:var(--muted); }
+    .divider { height:1px; background:var(--border); margin:8px 0; }
+    .card-foot { padding:8px 16px 14px; font-size:.75rem; display:flex; justify-content:space-between; align-items:center; }
+    .rr-pair { display:flex; gap:16px; }
+    .rr-item { display:flex; flex-direction:column; }
+    .rr-lbl { font-size:.62rem; color:var(--muted); text-transform:uppercase; }
+    .rr-val { font-size:.85rem; font-weight:700; }
+
+    /* SCORECARD */
+    .sc-card { background:var(--card); border:1px solid var(--border); border-radius:16px; overflow:hidden; margin-bottom:18px; }
+    .sc-head { padding:13px 18px; font-size:.82rem; font-weight:700; color:var(--sub); border-bottom:1px solid var(--border); }
+    .sc-head span { color:var(--fg); }
+    table { width:100%; border-collapse:collapse; }
+    th { padding:9px 14px; font-size:.65rem; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; text-align:right; border-bottom:1px solid var(--border); }
+    th:first-child { text-align:left; }
+    td { padding:10px 14px; font-size:.8rem; color:var(--sub); text-align:right; }
+    td:first-child { text-align:left; color:var(--fg); font-weight:500; }
+    tr:not(:last-child) td { border-bottom:1px solid rgba(255,255,255,.04); }
+    tr:hover td { background:rgba(255,255,255,.015); }
+    .hi { color:var(--green) !important; font-weight:700; }
+    .strike-name { color:var(--green); font-weight:700; }
+    .out-note { font-size:.66rem; color:var(--muted); }
+
+    /* BALLS */
+    .balls { display:flex; gap:7px; padding:14px 18px; border-top:1px solid var(--border); flex-wrap:wrap; align-items:center; }
+    .blabel { font-size:.68rem; color:var(--muted); margin-right:4px; }
+    .ball {
+      width:32px; height:32px; border-radius:50%;
+      display:flex; align-items:center; justify-content:center;
+      font-size:.72rem; font-weight:700; border:1.5px solid transparent;
+    }
+    .bn { background:rgba(100,116,139,.12); color:var(--muted); border-color:rgba(100,116,139,.2); }
+    .br { background:rgba(59,130,246,.1); color:var(--blue); border-color:rgba(59,130,246,.25); }
+    .bf { background:rgba(34,197,94,.1); color:var(--green); border-color:rgba(34,197,94,.28); }
+    .bs { background:rgba(245,158,11,.1); color:var(--gold); border-color:rgba(245,158,11,.28); }
+    .bw { background:rgba(239,68,68,.12); color:var(--red); border-color:rgba(239,68,68,.28); }
+
+    /* TABS */
+    .tabs { display:flex; gap:3px; background:rgba(255,255,255,.04); border-radius:9px; padding:3px; width:fit-content; margin-bottom:20px; }
+    .tab { padding:6px 16px; border-radius:6px; font-size:.78rem; font-weight:600; border:none; background:transparent; color:var(--muted); cursor:pointer; transition:all .2s; }
+    .tab.active { background:var(--card2); color:var(--fg); box-shadow:0 2px 8px rgba(0,0,0,.3); }
+
+    /* FOOTER */
+    footer { text-align:center; padding:28px; border-top:1px solid var(--border); font-size:.74rem; color:var(--muted); position:relative; z-index:1; }
+
+    @media(max-width:600px) {
+      .nav-link { display:none; }
+      .cards { grid-template-columns:1fr; }
+      .feat-teams { flex-direction:column; text-align:center; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">🏏 Cricket<em>Pulse</em></div>
+  <div class="nav-right">
+    <a href="#live" class="nav-link">Live</a>
+    <a href="#scorecard" class="nav-link">Scorecard</a>
+    <a href="#schedule" class="nav-link">Schedule</a>
+    <div class="live-badge"><span class="dot"></span>3 LIVE</div>
+  </div>
+</nav>
+
+<!-- TICKER -->
+<div class="ticker-wrap">
+  <div class="ticker">
+    <div class="tick"><span class="tick-dot"></span><strong>IND vs AUS</strong> – Kohli 89*(142) | 287/4 (78.3 ov) · Target 481</div>
+    <div class="tick"><span class="tick-dot"></span><strong>ENG vs SA</strong> – Stokes 45*(38) | 198/3 (32.4 ov) · Chasing 313 (RRR 6.73)</div>
+    <div class="tick"><span class="tick-dot"></span><strong>PAK vs NZ</strong> – Pakistan won by 23 runs | T20I · Lahore</div>
+    <div class="tick"><span class="tick-dot"></span><strong>AUS vs WI</strong> – Australia 267/5 (45.2 ov) · 3rd ODI · MCG</div>
+    <div class="tick"><span class="tick-dot"></span><strong>SL vs BAN</strong> – Match starts 12:00 PM IST · 1st Test · SSC Colombo</div>
+    <!-- duplicate for seamless loop -->
+    <div class="tick"><span class="tick-dot"></span><strong>IND vs AUS</strong> – Kohli 89*(142) | 287/4 (78.3 ov) · Target 481</div>
+    <div class="tick"><span class="tick-dot"></span><strong>ENG vs SA</strong> – Stokes 45*(38) | 198/3 (32.4 ov) · Chasing 313 (RRR 6.73)</div>
+    <div class="tick"><span class="tick-dot"></span><strong>PAK vs NZ</strong> – Pakistan won by 23 runs | T20I · Lahore</div>
+    <div class="tick"><span class="tick-dot"></span><strong>AUS vs WI</strong> – Australia 267/5 (45.2 ov) · 3rd ODI · MCG</div>
+    <div class="tick"><span class="tick-dot"></span><strong>SL vs BAN</strong> – Match starts 12:00 PM IST · 1st Test · SSC Colombo</div>
+  </div>
+</div>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="eyebrow">⚡ Live Coverage</div>
+  <h1>Cricket Scores<br>At Your Fingertips</h1>
+  <p>Ball-by-ball updates, live scorecards &amp; match results — all in one place.</p>
+</div>
+
+<div class="wrap">
+
+  <!-- FEATURED MATCH -->
+  <div class="featured">
+    <div class="feat-badge"><span class="dot"></span> FEATURED LIVE · 3RD TEST · DAY 3</div>
+    <div class="feat-teams">
+      <div class="feat-team">
+        <div class="feat-flag">🇮🇳</div>
+        <div class="feat-name">India</div>
+        <div class="feat-score">287/4 <small style="font-size:.9rem;font-weight:500;">(78.3)</small></div>
+      </div>
+      <div class="feat-vs">VS</div>
+      <div class="feat-team">
+        <div class="feat-flag">🇦🇺</div>
+        <div class="feat-name">Australia</div>
+        <div class="feat-score dim">480/10 <small style="font-size:.75rem;">(134)</small></div>
+      </div>
+    </div>
+
+    <div class="tbar-wrap">
+      <div class="tbar-labels">
+        <span>India need <b>194 runs</b> from <b>340 balls</b></span>
+        <span>RRR <b style="color:var(--red)">5.12</b></span>
+      </div>
+      <div class="tbar"><div class="tbar-fill" id="tFill"></div></div>
+    </div>
+
+    <div class="feat-info">
+      <div class="info-box">
+        <div class="info-label">🏏 Batting</div>
+        <div class="info-row"><span class="accent">V. Kohli ●</span><span>89 <small style="color:var(--muted);">(142)</small></span></div>
+        <div class="info-row"><span>R. Jadeja</span><span>34 <small style="color:var(--muted);">(58)</small></span></div>
+      </div>
+      <div class="info-box">
+        <div class="info-label">🎯 Bowling</div>
+        <div class="info-row"><span>P. Cummins</span><span>2/67 <small style="color:var(--muted);">(22)</small></span></div>
+        <div class="info-row"><span>N. Lyon</span><span>2/88 <small style="color:var(--muted);">(31)</small></span></div>
+      </div>
+      <div class="info-box">
+        <div class="info-label">📊 Match Stats</div>
+        <div class="info-row"><span>CRR</span><span>3.66</span></div>
+        <div class="info-row"><span>Partnership</span><span>61 (89b)</span></div>
+        <div class="info-row"><span>Last Wkt</span><span>KL Rahul 54</span></div>
+      </div>
+      <div class="info-box">
+        <div class="info-label">📍 Venue</div>
+        <div style="font-size:.8rem;color:var(--sub);line-height:1.6;">
+          Narendra Modi Stadium<br>Ahmedabad, India<br>
+          <span style="color:var(--gold);">Pitch: Flat &nbsp;|&nbsp; Draw likely</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIVE MATCHES -->
+  <div id="live">
+    <div class="sec-head">
+      <div class="sec-title">Live &amp; Recent Matches</div>
+      <a href="#" style="font-size:.78rem;color:var(--green);text-decoration:none;">View all →</a>
+    </div>
+    <div class="tabs">
+      <button class="tab active" onclick="filter('all',this)">All</button>
+      <button class="tab" onclick="filter('TEST',this)">Test</button>
+      <button class="tab" onclick="filter('ODI',this)">ODI</button>
+      <button class="tab" onclick="filter('T20',this)">T20</button>
+    </div>
+    <div class="cards" id="matchCards"></div>
+  </div>
+
+  <!-- SCORECARD -->
+  <div id="scorecard">
+    <div class="sec-head"><div class="sec-title">Scorecard – IND vs AUS · 2nd Innings</div></div>
+
+    <div class="sc-card">
+      <div class="sc-head">🏏 <span>India Batting</span></div>
+      <table>
+        <thead><tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><div class="strike-name">V. Kohli ●</div></td>
+            <td class="hi">89</td><td>142</td><td>10</td><td>1</td><td>62.67</td>
+          </tr>
+          <tr>
+            <td><div>R. Jadeja</div></td>
+            <td>34</td><td>58</td><td>4</td><td>0</td><td>58.62</td>
+          </tr>
+          <tr>
+            <td>
+              <div>K.L. Rahul</div>
+              <div class="out-note">c Maxwell b Lyon</div>
+            </td>
+            <td class="hi">54</td><td>98</td><td>5</td><td>0</td><td>55.10</td>
+          </tr>
+          <tr>
+            <td>
+              <div>S. Gill</div>
+              <div class="out-note">b Cummins</div>
+            </td>
+            <td>45</td><td>72</td><td>6</td><td>1</td><td>62.50</td>
+          </tr>
+          <tr>
+            <td>
+              <div>R. Sharma</div>
+              <div class="out-note">lbw b Starc</div>
+            </td>
+            <td>18</td><td>32</td><td>2</td><td>0</td><td>56.25</td>
+          </tr>
+          <tr style="background:rgba(255,255,255,.02);">
+            <td style="font-weight:700;color:var(--fg);">Extras</td>
+            <td colspan="5" style="text-align:right;color:var(--sub);">27 (b4, lb8, wd12, nb3)</td>
+          </tr>
+          <tr style="background:rgba(34,197,94,.05);">
+            <td style="font-weight:800;color:var(--fg);">Total</td>
+            <td colspan="5" style="text-align:right;font-weight:800;color:var(--green);">287/4 (78.3 ov)</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="balls">
+        <span class="blabel">Recent:</span>
+        <div class="ball bn">0</div>
+        <div class="ball br">1</div>
+        <div class="ball bf">4</div>
+        <div class="ball bw">W</div>
+        <div class="ball bn">0</div>
+        <div class="ball br">2</div>
+        <div class="ball br">1</div>
+        <div class="ball bs">6</div>
+        <div class="ball bn">0</div>
+        <div class="ball br">1</div>
+      </div>
+    </div>
+
+    <div class="sc-card">
+      <div class="sc-head">🎯 <span>Australia Bowling</span></div>
+      <table>
+        <thead><tr><th>Bowler</th><th>O</th><th>M</th><th>R</th><th>W</th><th>Eco</th></tr></thead>
+        <tbody>
+          <tr><td>P. Cummins</td><td>22</td><td>5</td><td>67</td><td class="hi">2</td><td>3.04</td></tr>
+          <tr><td>N. Lyon</td><td>31</td><td>8</td><td>88</td><td class="hi">2</td><td>2.83</td></tr>
+          <tr><td>M. Starc</td><td>18</td><td>3</td><td>74</td><td class="hi">1</td><td>4.11</td></tr>
+          <tr><td>J. Hazlewood</td><td>7.3</td><td>1</td><td>46</td><td>0</td><td>6.13</td></tr>
+          <tr><td>C. Green</td><td>0</td><td>0</td><td>5</td><td>0</td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 1st Innings Summary -->
+    <div class="sc-card">
+      <div class="sc-head">📋 <span>Australia 1st Innings – 480/10 (134 ov)</span></div>
+      <table>
+        <thead><tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead>
+        <tbody>
+          <tr><td>D. Warner<div class="out-note">c Kohli b Siraj</div></td><td class="hi">52</td><td>88</td><td>6</td><td>1</td><td>59.09</td></tr>
+          <tr><td>U. Khawaja<div class="out-note">c Rahul b Jadeja</div></td><td class="hi">141</td><td>252</td><td>14</td><td>2</td><td>55.95</td></tr>
+          <tr><td>S. Smith<div class="out-note">b Ashwin</div></td><td class="hi">121</td><td>210</td><td>10</td><td>1</td><td>57.61</td></tr>
+          <tr><td>T. Head<div class="out-note">c Kohli b Siraj</div></td><td>68</td><td>95</td><td>7</td><td>2</td><td>71.57</td></tr>
+          <tr><td>A. Carey<div class="out-note">b Bumrah</div></td><td>31</td><td>44</td><td>3</td><td>1</td><td>70.45</td></tr>
+          <tr style="background:rgba(255,255,255,.02);"><td style="font-weight:700;">Extras</td><td colspan="5" style="text-align:right;color:var(--sub);">32 (b10, lb12, wd8, nb2)</td></tr>
+          <tr style="background:rgba(59,130,246,.05);"><td style="font-weight:800;color:var(--fg);">Total</td><td colspan="5" style="text-align:right;font-weight:800;color:var(--blue);">480/10 (134.0 ov)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div style="font-weight:800;font-size:.9rem;margin-bottom:5px;">🏏 CricketPulse</div>
+  Static data for testing purposes &nbsp;·&nbsp; All scores are indicative &nbsp;·&nbsp; © 2026 CricketPulse
+</footer>
+
+<script>
+  const matches = [
+    {
+      type:'TEST', status:'LIVE', title:'3rd Test · Day 3', venue:'Narendra Modi Stadium',
+      t1:'India', t1f:'🇮🇳', t2:'Australia', t2f:'🇦🇺',
+      i1:{team:'AUS',r:480,w:10,o:134.0}, i2:{team:'IND',r:287,w:4,o:78.3},
+      crr:3.66, rrr:5.12,
+    },
+    {
+      type:'ODI', status:'LIVE', title:'2nd ODI', venue:"Lord's Cricket Ground",
+      t1:'England', t1f:'🏴󠁧󠁢󠁥󠁮󠁧󠁿', t2:'South Africa', t2f:'🇿🇦',
+      i1:{team:'SA',r:312,w:8,o:50.0}, i2:{team:'ENG',r:198,w:3,o:32.4},
+      crr:6.06, rrr:6.73,
+    },
+    {
+      type:'T20', status:'DONE', title:'1st T20I', venue:'Gaddafi Stadium, Lahore',
+      result:'Pakistan won by 23 runs',
+      t1:'Pakistan', t1f:'🇵🇰', t2:'New Zealand', t2f:'🇳🇿',
+      i1:{team:'PAK',r:175,w:6,o:20.0}, i2:{team:'NZ',r:152,w:9,o:20.0},
+    },
+    {
+      type:'ODI', status:'LIVE', title:'3rd ODI', venue:'MCG, Melbourne',
+      t1:'Australia', t1f:'🇦🇺', t2:'West Indies', t2f:'🏝️',
+      i1:{team:'AUS',r:267,w:5,o:45.2}, i2:null,
+      crr:5.90,
+    },
+    {
+      type:'TEST', status:'LIVE', title:'1st Test · Day 1', venue:'SSC, Colombo',
+      t1:'Sri Lanka', t1f:'🇱🇰', t2:'Bangladesh', t2f:'🇧🇩',
+      i1:{team:'SL',r:124,w:2,o:38.0}, i2:null,
+      crr:3.26,
+    },
+    {
+      type:'T20', status:'DONE', title:'2nd T20I', venue:'Eden Gardens, Kolkata',
+      result:'India won by 7 wickets',
+      t1:'India', t1f:'🇮🇳', t2:'West Indies', t2f:'🏝️',
+      i1:{team:'WI',r:158,w:7,o:20.0}, i2:{team:'IND',r:162,w:3,o:17.4},
+    },
+  ];
+
+  function cardHtml(m) {
+    const live = m.status === 'LIVE';
+    const typeCls = {TEST:'b-test',ODI:'b-odi',T20:'b-t20'}[m.type];
+    const t1bat = m.i1 && m.i1.team === m.t1;
+    const t2bat = m.i2 && m.i2.team === m.t2;
+    const t1score = m.i1 ? `${m.i1.r}/${m.i1.w}` : '—';
+    const t1ov   = m.i1 ? m.i1.o + ' ov' : '';
+    const t2score = m.i2 ? `${m.i2.r}/${m.i2.w}` : 'Yet to bat';
+    const t2ov   = m.i2 ? m.i2.o + ' ov' : '';
+    const foot = m.result
+      ? `<span style="color:var(--green);font-weight:600;">${m.result}</span>`
+      : `<div class="rr-pair">
+          <div class="rr-item"><span class="rr-lbl">CRR</span><span class="rr-val">${m.crr ?? '—'}</span></div>
+          ${m.rrr ? `<div class="rr-item"><span class="rr-lbl">RRR</span><span class="rr-val" style="color:var(--red)">${m.rrr}</span></div>` : ''}
+        </div>`;
+    return `
+      <div class="card" data-type="${m.type}">
+        <div class="card-top">
+          <div>
+            <div style="font-size:.7rem;color:var(--blue);font-weight:600;">${m.title}</div>
+            <div class="card-meta">📍 ${m.venue}</div>
+          </div>
+          <div class="badges">
+            <span class="badge ${typeCls}">${m.type}</span>
+            <span class="badge ${live?'b-live':'b-done'}">${live?'● LIVE':'DONE'}</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="team-row ${t1bat?'bat':''}">
+            <div class="tinfo"><span class="tflag">${m.t1f}</span><span class="tname">${m.t1}</span></div>
+            <div class="tscoreWrap"><div class="tscore">${t1score}</div><div class="tovers">${t1ov}</div></div>
+          </div>
+          <div class="divider"></div>
+          <div class="team-row ${t2bat?'bat':''}">
+            <div class="tinfo"><span class="tflag">${m.t2f}</span><span class="tname">${m.t2}</span></div>
+            <div class="tscoreWrap"><div class="tscore">${t2score}</div><div class="tovers">${t2ov}</div></div>
+          </div>
+        </div>
+        <div class="card-foot">${foot}</div>
+      </div>`;
+  }
+
+  function filter(type, el) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    const list = type === 'all' ? matches : matches.filter(m => m.type === type);
+    document.getElementById('matchCards').innerHTML = list.map(cardHtml).join('');
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    filter('all', document.querySelector('.tab.active'));
+    // animate target bar
+    setTimeout(() => {
+      document.getElementById('tFill').style.width = Math.round((287/480)*100) + '%';
+    }, 500);
+  });
+</script>
+</body>
+</html>
